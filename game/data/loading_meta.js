@@ -1,0 +1,2 @@
+// 由 scripts/build_loading.py 產生，請勿手動修改
+window.LOADING_META = {"walk": {"n": 24, "w": 199, "h": 181, "feet": 178, "ch": 175}, "walkhome": {"n": 24, "w": 199, "h": 186, "feet": 183, "ch": 180}, "shops": [{"src": "shop_1.webp", "w": 173, "h": 134}, {"src": "shop_2.webp", "w": 190, "h": 186}, {"src": "shop_3.webp", "w": 204, "h": 137}, {"src": "shop_4.webp", "w": 230, "h": 139}, {"src": "shop_5.webp", "w": 200, "h": 186}], "road": {"w": 386, "h": 57}, "demo": {"w": 1672, "h": 941, "box": [459, 312, 1187, 627]}};

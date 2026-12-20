@@ -1,8 +1,177 @@
-<!DOCTYPE html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI咖啡品鑑會｜Recallo</title>
-<meta http-equiv="refresh" content="0; url=https://lighthearted-pavlova-3658a2.netlify.app">
-<link rel="canonical" href="https://lighthearted-pavlova-3658a2.netlify.app">
-<script>location.replace('https://lighthearted-pavlova-3658a2.netlify.app');</script>
-<style>body{font:16px/1.7 "Noto Sans TC","Microsoft JhengHei",sans-serif;color:#1f1b18;background:#fbfaf7;margin:0;padding:40px 20px;text-align:center}a{color:#8a3b12}</style>
-</head><body><p>正在前往「AI咖啡品鑑會」…</p><p>如果沒有自動跳轉，請<a href="https://lighthearted-pavlova-3658a2.netlify.app">點這裡</a>。</p></body></html>
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI 咖啡品鑑會</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="booting">
+<!-- 載入中：外框、按鈕、背景圖都下載好才一起顯示（不然會先看到文字，圖片才慢慢跑出來）-->
+<div id="boot" aria-live="polite">
+  <div class="boot-cup"><i></i><i></i><i></i></div>
+  <div class="boot-text">咖啡煮中…</div>
+  <div class="boot-bar"><b id="boot-fill"></b></div>
+</div>
+
+<!-- 畫面 1～2：封面 → 今天照誰的口味買？ → 對話 → 出發 -->
+<section id="screen-home" class="screen active">
+  <div id="home-box">
+    <div id="home-scene" data-state="cover">
+      <!-- 封面：研究者畫的完成圖，按鈕直接畫在圖上，這裡只放點擊範圍 -->
+      <div class="layer cover-layer">
+        <img class="full" src="assets/home/cover.webp" alt="咖啡品鑑會">
+        <!-- 點擊範圍＝按鈕外形的外框（由 scripts/build_home_assets.py 算出）；滑鼠移上去時顯示對應的像素發光圖 -->
+        <button class="hot" id="hot-start" style="left:1070px;top:424px;width:396px;height:132px">開始遊戲</button>
+        <button class="hot" id="hot-howto" style="left:1130px;top:568px;width:318px;height:108px">玩法說明</button>
+        <img class="full glow" id="glow-start" src="assets/home/glow_start.webp" alt="">
+        <img class="full glow" id="glow-howto" src="assets/home/glow_howto.webp" alt="">
+      </div>
+      <!-- 開場漫畫：按「開始遊戲」後自動播完兩頁（圖由 scripts/build_comic.py 切成一格一格）；點一下畫面可以加快 -->
+      <div class="layer comic-layer" id="comic-layer">
+        <div id="comic-page"></div>
+        <button class="comic-pill comic-skip" id="btn-comic-skip">略過 ▸▸</button>
+      </div>
+      <!-- 今天照誰的口味買？ -->
+      <div class="layer pick-layer">
+        <!-- 鏡頭：背景、機器人、主角放在這裡，結尾聚焦時一起放大 -->
+        <div id="home-cam">
+        <img class="full" src="assets/home/bg_home.webp" alt="">
+        <div class="home-robot" id="hr-openai" data-platform="openai" style="left:650px;top:452px;width:236px;height:350px">
+          <div class="ring"></div>
+          <div class="bob"><img src="assets/robots/green_idle.webp" alt="綠色機器人"></div>
+          <div class="dots">…</div>
+        </div>
+        <div class="home-robot" id="hr-claude" data-platform="claude" style="left:1070px;top:452px;width:228px;height:350px">
+          <div class="ring"></div>
+          <div class="bob"><img src="assets/robots/orange_idle.webp" alt="橘色機器人"></div>
+          <div class="dots">…</div>
+        </div>
+        <div class="home-player" id="home-player">
+          <img id="home-player-img" src="assets/player/player_idle.webp" alt="主角">
+        </div>
+        <!-- 結尾用：主角、交咖啡（兩人一張圖）、喝咖啡的機器人（位置由程式依 ending_meta.js 對齊） -->
+        <img class="end-sprite hidden" id="end-pair" alt="">
+        <img class="end-sprite hidden" id="end-robot-openai" alt="">
+        <img class="end-sprite hidden" id="end-robot-claude" alt="">
+        <img class="end-sprite hidden" id="end-player" alt="主角">
+        <div class="end-tag hidden" id="end-tag">你問的</div>
+        </div>
+        <div class="title-frame">
+          <div class="tf-main" id="tf-main">今天照誰的口味買？</div>
+          <div class="tf-sub" id="tf-sub">點一位機器人，聽聽他想喝什麼咖啡。買回來，兩位都會喝喔！</div>
+        </div>
+        <button class="pbtn brown back" id="btn-home-back">← 返回</button>
+        <div class="dialog hidden" id="dialog">
+          <img class="dlg-bg" id="dlg-bg" src="assets/home/dialog_player.webp" alt="">
+          <div class="dlg-name" id="dlg-name"></div>
+          <div class="dlg-text" id="dlg-text"></div>
+          <div class="dlg-next" id="dlg-next"></div>
+        </div>
+        <button class="pbtn orange big hidden" id="btn-end-why">看看為什麼 →</button>
+        <div class="wish-actions hidden" id="wish-actions">
+          <button class="pbtn orange big" id="btn-go">好，出發！</button>
+          <button class="pbtn cream" id="btn-reroll">換一個要求</button>
+          <button class="pbtn cream small" id="btn-custom">自訂</button>
+        </div>
+        <div class="custom-panel hidden" id="custom-panel">
+          <div class="cp-title">自訂機器人想要的咖啡</div>
+          <div class="cp-label">在哪一區？</div>
+          <div class="cp-row" data-field="district">
+            <button class="pbtn cream" data-value="板橋區">板橋區</button>
+            <button class="pbtn cream" data-value="中山區">中山區</button>
+            <button class="pbtn cream" data-value="坪林區">坪林區</button>
+          </div>
+          <div class="cp-label">想要什麼樣的咖啡？</div>
+          <div class="cp-row" data-field="theme">
+            <button class="pbtn cream" data-value="T0">一般推薦</button>
+            <button class="pbtn cream" data-value="T1">工作讀書</button>
+          </div>
+          <div class="cp-row">
+            <button class="pbtn cream" id="cp-cancel">取消</button>
+            <button class="pbtn orange" id="cp-ok">確定</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- 「評審發言來自…重問 20 次」會提前洩漏評審是 AI，所以只放在研究成果的頁尾（講到答案之後才出現） -->
+  <footer class="home-footer">
+    <span>本遊戲使用事先蒐集的資料，不會即時呼叫 AI。結論只代表雙北咖啡廳。</span>
+    <span class="nolink">角色為示意，與 OpenAI、Anthropic 無關</span>
+  </footer>
+</section>
+
+<!-- 轉場用的黑幕 -->
+<div id="fade"></div>
+
+<!-- 手機直拿時：請玩家把手機轉橫（style.css 的「手機直拿」那段決定什麼時候出現）-->
+<div id="rotate-tip" aria-live="polite">
+  <div class="rt-phone"><div class="rt-screen"></div></div>
+  <div class="rt-title">請把手機轉成橫的</div>
+  <div class="rt-sub">這個遊戲要橫著玩，畫面才看得清楚喔！</div>
+</div>
+
+<!-- 載入動畫：從家裡到品鑑會的路上（全黑，主角走在往市場的路上）-->
+<section id="screen-loading" class="screen">
+  <div id="ld-stage"></div>
+</section>
+
+<!-- 畫面 3：品鑑會 -->
+<section id="screen-hall" class="screen">
+  <div id="stage">
+    <div id="scene-box">
+      <div id="scene"></div>
+      <!-- 疊在場景上的介面（橫放時） -->
+      <div id="overlay">
+        <div id="hud-progress" class="box">已聽 <b id="heard-n">0</b>／20 位評審</div>
+        <div id="hall-toast" class="box hall-toast hidden"></div>
+        <div id="speech" class="box speech hidden"></div>
+        <div id="choose-bar" class="box choose-bar hidden"></div>
+        <button class="btn primary hidden" id="btn-decide">我決定了</button>
+        <div class="decide-tip hidden" id="decide-tip"></div>
+        <button class="tray-hit" id="tray-hit" aria-label="打開托盤，看全部的店"></button>
+      </div>
+    </div>
+    <!-- 直放時，發言和前 5 名列在場景下方 -->
+    <div id="below"></div>
+  </div>
+  <footer id="footer">
+    <span>本遊戲使用事先蒐集的資料，不會即時呼叫 AI。結論只代表雙北咖啡廳。</span>
+    <span class="nolink">角色為示意，與 OpenAI、Anthropic 無關</span>
+  </footer>
+</section>
+
+<!-- 研究成果（暫定版面，之後改成 G-1～G-3） -->
+<section id="screen-reveal" class="screen">
+  <div class="panel reveal">
+    <div id="reveal-steps"></div>
+    <div id="rv-dots" aria-hidden="true"></div>
+    <div class="reveal-actions">
+      <button class="btn primary" id="btn-reveal-next">繼續</button>
+    </div>
+  </div>
+  <div class="mini-footer">本遊戲使用事先蒐集的資料，不會即時呼叫 AI。<span class="src-note">評審發言來自 Claude 與 OpenAI 對同一題重問 20 次的真實回答。</span>結論只代表雙北咖啡廳。　角色為示意，與 OpenAI、Anthropic 無關</div>
+</section>
+
+<!-- 彈出視窗：托盤（全部的店）、原文片段、提示 -->
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="modal-card box">
+    <button class="btn close" id="modal-close" aria-label="關閉">×</button>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<div id="flyers"></div>
+
+<script src="config.js"></script>
+<script src="data/assets_meta.js"></script>
+<script src="data/hitmasks.js"></script>
+<script src="data/ending_meta.js"></script>
+<script src="data/comic_meta.js"></script>
+<script src="data/loading_meta.js"></script>
+<script src="data/game_data.js"></script>
+<script src="audio.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
